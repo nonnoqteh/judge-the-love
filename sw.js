@@ -1,4 +1,4 @@
-const CACHE_NAME = "tobego-v4";
+const CACHE_NAME = "tobego-v5";
 const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
