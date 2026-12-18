@@ -13,13 +13,13 @@ const vazirmatn = Vazirmatn({
 });
 
 export const metadata: Metadata = {
-  title: "دراما جاج | روایت و قضاوت ناشناس",
+  title: "توبگو | روایت و قضاوت ناشناس",
   description:
     "بدون ثبت‌نام و بدون اسم، داستان عاشقانه یا شکست عشقی‌ت رو بنویس و بذار بقیه منصفانه قضاوتش کنن.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "دراما جاج",
+    title: "توبگو",
   },
   icons: {
     icon: "/icon.svg",

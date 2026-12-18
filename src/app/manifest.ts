@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "دراما جاج | Drama Judge",
-    short_name: "دراما جاج",
+    name: "توبگو | ToBego",
+    short_name: "توبگو",
     description:
       "روایت ناشناس داستان‌های عاشقانه و شکست‌های عشقی و قضاوت جمعی بدون نیاز به ثبت‌نام",
     start_url: "/",
