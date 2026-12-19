@@ -73,8 +73,8 @@ docker image inspect "mewo:$old" >/dev/null
 git merge --ff-only "$target"
 export RELEASE_TAG="$tag"
 compose config -q
-compose build --pull web
-# A newer push while building should supersede this release.
+/usr/local/sbin/mewo-image "$target"
+# A newer push while downloading should supersede this release.
 [[ $(git ls-remote "https://github.com/$repo.git" refs/heads/main | cut -f1) == "$target" ]]
 compose run --rm --no-deps --entrypoint /bin/sh backup /backup.sh
 printf '%s %s\n' "$old" "$target" > "$state/next"

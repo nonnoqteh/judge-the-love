@@ -20,3 +20,5 @@ curl -fsS 'http://127.0.0.1:3100/api/stories?q=check' | grep '"items"' >/dev/nul
 docker save "$image" | gzip -2 > mewo-amd64.tar.gz
 sha256sum mewo-amd64.tar.gz
 du -h mewo-amd64.tar.gz
+docker image load -i mewo-amd64.tar.gz
+test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "linux/amd64 $GITHUB_SHA"

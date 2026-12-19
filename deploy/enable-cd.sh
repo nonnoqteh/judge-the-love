@@ -2,9 +2,10 @@
 set -euo pipefail
 cd /opt/mewoghaser-kie
 [[ $EUID == 0 && -f .env.production-server && $(git branch --show-current) == main ]]
-for tool in systemctl flock git python3 docker curl; do command -v "$tool" >/dev/null; done
+for tool in systemctl flock git python3 docker curl sha256sum; do command -v "$tool" >/dev/null; done
 sh deploy/prepare-files.sh
 install -d -m 700 /var/lib/mewo-release
+install -m 700 deploy/load-image.sh /usr/local/sbin/mewo-image
 install -m 700 deploy/continuous.sh /usr/local/sbin/mewo-release
 cat >/etc/systemd/system/mewo-release.service <<'UNIT'
 [Unit]
@@ -33,5 +34,9 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now mewo-release.timer
-systemctl start mewo-release.service
+echo "Checking GitHub release. Follow progress with journalctl -fu mewo-release.service"
+if ! systemctl start mewo-release.service; then
+  journalctl -u mewo-release.service -n 25 --no-pager
+  exit 1
+fi
 journalctl -u mewo-release.service -n 10 --no-pager

@@ -1,12 +1,9 @@
 x-app: &app
   image: mewo:${RELEASE_TAG:-local}
+  pull_policy: never
   logging:
     driver: local
     options: {max-size: "10m", max-file: "3"}
-  build:
-    context: .
-    args:
-      MEWO_REGISTRY: ${MEWO_REGISTRY:-docker.io/library}
   restart: unless-stopped
   init: true
   security_opt: [no-new-privileges:true]

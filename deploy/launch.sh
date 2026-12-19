@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 host=${1:-mewoghaser-kie.nonnoqteh.ir}
-for tool in git docker curl openssl ss getent; do
+for tool in git docker curl openssl ss getent bash sha256sum python3; do
   command -v "$tool" >/dev/null || { echo "Missing $tool"; exit 1; }
 done
 docker compose version
@@ -30,7 +30,7 @@ if [ -z "$(compose ps -q api)" ] && ss -Hltn 'sport = :3100' | grep -q .; then
 fi
 sh deploy/prepare-files.sh
 export RELEASE_TAG=$(git rev-parse --short=12 HEAD)
-compose build --pull web
+bash deploy/load-image.sh "$(git rev-parse HEAD)"
 if docker volume inspect mewoghaser_pgdata >/dev/null 2>&1; then
   compose up -d --wait --wait-timeout 120 db
   compose run --rm --no-deps --entrypoint /bin/sh backup /backup.sh
