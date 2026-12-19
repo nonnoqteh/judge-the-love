@@ -28,8 +28,7 @@ if [ -z "$(compose ps -q api)" ] && ss -Hltn 'sport = :3100' | grep -q .; then
   echo "Port 3100 is already in use. No services were stopped."
   exit 1
 fi
-chmod 755 deploy/init-db.sh
-chmod 644 deploy/Caddyfile deploy/backup.sh
+sh deploy/prepare-files.sh
 export RELEASE_TAG=$(git rev-parse --short=12 HEAD)
 compose build --pull web
 if docker volume inspect mewoghaser_pgdata >/dev/null 2>&1; then

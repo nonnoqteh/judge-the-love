@@ -44,3 +44,25 @@ for mode in wrong infrastructure backup migration rollout success; do
   if [[ -f $tmp/failed ]]; then mv "$tmp/failed" "$tmp/failed-$mode"; fi
   echo "Passed $mode"
 done
+
+# Use real Git to reproduce the original installer permissions and preserve edits.
+(
+  unset -f git
+  mkdir -p "$tmp/repo/deploy"
+  cp deploy/{prepare-files.sh,backup.sh,init-db.sh,Caddyfile} "$tmp/repo/deploy/"
+  cd "$tmp/repo"
+  git init -q
+  git config core.filemode true
+  git add deploy
+  git -c user.name=QA -c user.email=qa@example.org commit -qm fixture
+  chmod 644 deploy/backup.sh
+  [[ $(git diff --name-only) == deploy/backup.sh ]]
+  sh deploy/prepare-files.sh
+  git diff --exit-code HEAD
+  echo '# local edit' >> deploy/backup.sh
+  chmod 644 deploy/backup.sh
+  if sh deploy/prepare-files.sh; then exit 1; fi
+  grep -q '^# local edit' deploy/backup.sh
+  [[ ! -x deploy/backup.sh ]]
+  echo "Passed mode repair and local edit protection"
+)
