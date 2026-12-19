@@ -3,6 +3,7 @@ set -euo pipefail
 cd /opt/mewoghaser-kie
 [[ $EUID == 0 && -f .env.production-server && $(git branch --show-current) == main ]]
 for tool in systemctl flock git python3 docker curl; do command -v "$tool" >/dev/null; done
+sh deploy/prepare-files.sh
 install -d -m 700 /var/lib/mewo-release
 install -m 700 deploy/continuous.sh /usr/local/sbin/mewo-release
 cat >/etc/systemd/system/mewo-release.service <<'UNIT'

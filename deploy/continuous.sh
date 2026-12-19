@@ -40,7 +40,13 @@ running() {
 old=$(running api)
 [[ $old =~ ^mewo:[0-9a-f]{12}$ && $(running web) == "$old" ]]
 old=${old#mewo:}
-[[ $(git branch --show-current) == main && -z $(git status --porcelain --untracked-files=no) ]]
+[[ $(git branch --show-current) == main ]] || { echo "Expected main branch"; exit 1; }
+changes=$(git status --porcelain --untracked-files=no)
+if [[ -n $changes ]]; then
+  echo "Deployment stopped. Review local changes to tracked files:" >&2
+  printf '%s\n' "$changes" >&2
+  exit 1
+fi
 git fetch --quiet "https://github.com/$repo.git" refs/heads/main
 target=$(git rev-parse FETCH_HEAD)
 tag=${target:0:12}
