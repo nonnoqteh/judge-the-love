@@ -1,0 +1,17 @@
+[Unit]
+Description=Mewo host resource sample
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=mewo-monitor
+StateDirectoryMode=0700
+ExecStart=/usr/local/sbin/mewo-status --sample
+UMask=0077
+Nice=10
+MemoryMax=48M
+TimeoutStartSec=20s
+NoNewPrivileges=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes

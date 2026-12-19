@@ -53,10 +53,12 @@ services:
       migrate: {condition: service_completed_successfully}
     networks: [data,backend]
     healthcheck:
-      test: ["CMD","node","-e","fetch('http://127.0.0.1:3100/health/ready').then(r=>process.exit(r.ok?0:1))"]
-      interval: 10s
+      test: ["CMD","node","-e","require('node:http').get('http://127.0.0.1:3100/health/ready',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      start_period: 20s
+      start_interval: 4s
+      interval: 30s
       timeout: 5s
-      retries: 10
+      retries: 3
   web:
     <<: *app
     environment:
@@ -64,10 +66,12 @@ services:
     command: ["node","node_modules/next/dist/bin/next","start","-H","0.0.0.0"]
     networks: [frontend]
     healthcheck:
-      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
-      interval: 10s
+      test: ["CMD","node","-e","require('node:http').get('http://127.0.0.1:3000/',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      start_period: 20s
+      start_interval: 4s
+      interval: 30s
       timeout: 5s
-      retries: 10
+      retries: 3
   edge:
     image: ${MEWO_REGISTRY:-docker.io/library}/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
