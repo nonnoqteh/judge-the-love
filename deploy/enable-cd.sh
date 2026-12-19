@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/mewoghaser-kie
+[[ $EUID == 0 && -f .env.production-server && $(git branch --show-current) == main ]]
+for tool in systemctl flock git python3 docker curl; do command -v "$tool" >/dev/null; done
+install -d -m 700 /var/lib/mewo-release
+install -m 700 deploy/continuous.sh /usr/local/sbin/mewo-release
+cat >/etc/systemd/system/mewo-release.service <<'UNIT'
+[Unit]
+Description=Publish verified Mewo main release
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mewo-release
+TimeoutStartSec=45min
+Environment=GIT_TERMINAL_PROMPT=0
+UMask=0077
+UNIT
+cat >/etc/systemd/system/mewo-release.timer <<'UNIT'
+[Unit]
+Description=Check Mewo main every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+Unit=mewo-release.service
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now mewo-release.timer
+systemctl start mewo-release.service
+journalctl -u mewo-release.service -n 10 --no-pager
