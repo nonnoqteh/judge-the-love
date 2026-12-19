@@ -14,6 +14,8 @@
 
 <div dir="rtl">
 
+[😺 رأی تمرینی و دعوت از دوست](https://mewoghaser-kie.nonnoqteh.ir/invite) · [متن و تصویر معرفی](docs/LAUNCH.md)
+
 ## 🐈 از کجا شروع کنم؟
 
 - **[پیشی من](https://mewoghaser-kie.nonnoqteh.ir/cat)** — یه اسم مستعار انتخاب کن، رنگ و طرح پیشی‌ت رو عوض کن و براش عینک یا تاج بذار.

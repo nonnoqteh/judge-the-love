@@ -80,5 +80,5 @@ export function useList<T extends { id: string }>(
       )}
     </div>
   );
-  return { items, set, controls };
+  return { items, set, controls, empty: !busy && !error && !items.length };
 }

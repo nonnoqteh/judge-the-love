@@ -1,4 +1,5 @@
 "use client";
+import { TrialStory } from "./Invitation";
 import { Rewards } from "./Rewards";
 import { StoryQuest } from "./StoryQuest";
 import { useEffect, useState } from "react";
@@ -90,8 +91,10 @@ function Stories({
   single: boolean;
   saved: boolean;
 }) {
-  const { items, set, controls } = useList<Story>(path, single);
+  const { items, set, controls, empty } = useList<Story>(path, single);
   const [hidden, hide] = useState<Set<string>>(new Set());
+  if (empty && path === "stories?sort=latest")
+    return <><p>هنوز داستانی منتشر نشده. با این نمونه شروع کن!</p><TrialStory /></>;
   const list = items;
   return (
     <div className="grid gap-5">

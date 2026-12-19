@@ -3,11 +3,9 @@ import Navid from "./Navid";
 import CopyValue from "./CopyValue";
 import styles from "./support.module.css";
 
-export const metadata = {
-  title: "پشتیبانی | میوقصر کیه",
-  description:
-    "برای نوید از پیشنهادها و باگ‌های میوقصر کیه بنویس یا مهمونش کن به یک فنجون قهوه.",
-};
+import { publicPage } from "@/lib/publicPage";
+export const metadata = publicPage("/support", "پشتیبانی | میوقصر کیه", "برای نوید از پیشنهادها و باگ‌های میوقصر کیه بنویس یا مهمونش کن به یک فنجون قهوه.");
+
 const email = "non.noqteh@gmail.com";
 const methods = [
   ["شماره کارت", "6219861928379360"],

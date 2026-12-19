@@ -1,6 +1,9 @@
 import { StoryFeed } from "@/components/StoryFeed";
 import { Flame } from "@/components/CatIcons";
 
+import { publicPage } from "@/lib/publicPage";
+export const metadata = publicPage("/trending", "داغ‌ترین داستان‌ها | میوقصر کیه", "داستان‌های عاشقانه با بیشترین رأی رو بخون و نظر خودت رو بگو.");
+
 export default function TrendingPage() {
   return (
     <div>

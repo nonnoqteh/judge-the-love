@@ -2,6 +2,9 @@ import Link from "@/components/AppLink";
 import { ArrowRight, PenLine } from "@/components/CatIcons";
 import { StoryForm } from "./StoryForm";
 
+import { publicPage } from "@/lib/publicPage";
+export const metadata = publicPage("/submit", "نوشتن داستان | میوقصر کیه", "داستانت رو بدون اطلاعات شخصی تعریف کن و ببین بقیه چی فکر می‌کنن.");
+
 export default function SubmitPage() {
   return (
     <div className="flex flex-col gap-4">

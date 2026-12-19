@@ -8,6 +8,7 @@ import { FirstVisit } from "@/components/FirstVisit";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: "میوقصر کیه | روایت و قضاوت ناشناس",
   description:
     "با نام مستعار یا به‌صورت مهمان، داستان عاشقانه یا شکست عشقی‌ت رو بنویس و بذار بقیه منصفانه قضاوتش کنن.",

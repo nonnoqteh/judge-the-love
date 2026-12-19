@@ -15,7 +15,7 @@ export function FirstVisit() {
     if (redirecting.current) return;
     const route = pathname.replace(/\/$/, "");
     if (
-      !/^(?:|\/submit|\/trending|\/cat|\/support|\/stories\/[^/]+)$/.test(route)
+      !/^(?:|\/submit|\/trending|\/cat|\/support)$/.test(route)
     )
       return;
     try {

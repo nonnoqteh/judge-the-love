@@ -1,6 +1,10 @@
+import { InviteButton } from "@/components/Invitation";
 import { StoryFeed } from "@/components/StoryFeed";
 import Link from "@/components/AppLink";
 import { PenLine } from "@/components/CatIcons";
+
+import { publicPage } from "@/lib/publicPage";
+export const metadata = publicPage("/", "میوقصر کیه | روایت و قضاوت ناشناس", "داستان‌های عاشقانه رو بخون، رأی بده و ماجرای خودت رو ناشناس یا با اسم مستعار تعریف کن.");
 
 export default function HomePage() {
   return (
@@ -15,10 +19,11 @@ export default function HomePage() {
           نوشتن داستان
         </Link>
       </section>
-      <div className="my-5 flex items-center gap-3 text-lg font-bold">
+      <div className="my-5 flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold">
         <span className="pixel-heart" />
         تازه‌ترین داستان‌ها
         <span className="h-px grow bg-[var(--border-warm)]" />
+        <InviteButton />
       </div>
       <StoryFeed />
     </>
