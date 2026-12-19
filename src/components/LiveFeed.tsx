@@ -1,7 +1,7 @@
 "use client";
 import { Rewards } from "./Rewards";
 import { StoryQuest } from "./StoryQuest";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, problem } from "@/lib/client";
 import type { Story, Poll, Reactions } from "@/lib/api";
 import { categories } from "@/lib/stories";
@@ -21,7 +21,16 @@ export function LiveFeed({
 }) {
   const [category, choose] = useState("");
   const [saved, toggle] = useState(false);
+  const [input, type] = useState("");
+  const [term, search] = useState("");
+  const normalized = searchable(input);
+  const short = !!input.trim() && Array.from(normalized).length < 2;
+  useEffect(() => {
+    const timer = setTimeout(() => search(short ? "" : input.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [input, short]);
   const query = new URLSearchParams({ sort: trending ? "trending" : "latest" });
+  if (term) query.set("q", term);
   if (category) query.set("category", category);
   if (saved) query.set("saved", "true");
   const path = detail ? "stories/" + detail : "stories?" + query;
@@ -49,6 +58,24 @@ export function LiveFeed({
           </button>
         </div>
       )}
+      {!detail && (
+        <form role="search" className="grid gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          if (!short) search(input.trim());
+        }}>
+          <input type="search" className="story-search" maxLength={80}
+            aria-label="جست‌وجو در همهٔ داستان‌ها"
+            placeholder="جست‌وجو در همهٔ داستان‌ها…"
+            value={input} onChange={(event) => type(event.target.value)} />
+          {short && <small role="status">حداقل دو حرف بنویس.</small>}
+          {(category || saved || input) && (
+            <button type="button" className="cat-secondary justify-self-start"
+              onClick={() => { type(""); search(""); choose(""); toggle(false); }}>
+              <PawPrint /> نمایش همه
+            </button>
+          )}
+        </form>
+      )}
       <Stories key={path} path={path} single={!!detail} saved={saved} />
     </>
   );
@@ -65,23 +92,12 @@ function Stories({
 }) {
   const { items, set, controls } = useList<Story>(path, single);
   const [hidden, hide] = useState<Set<string>>(new Set());
-  const [query, search] = useState("");
-  const list = items.filter((s) =>
-    searchable(s.title + s.body + s.category).includes(searchable(query)),
-  );
+  const list = items;
   return (
     <div className="grid gap-5">
-      {!single && !!items.length && (
-        <input
-          className="story-search"
-          type="search"
-          aria-label="جست‌وجو در داستان‌های دریافت‌شده"
-          placeholder="جست‌وجو در داستان‌های دریافت‌شده…"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
+      {!single && path.includes("&q=") && !!items.length && (
+        <small role="status">نتیجه تا اینجا {items.length.toLocaleString("fa-IR")}</small>
       )}
-      {!!items.length && !list.length && <p>داستانی با این عبارت پیدا نشد.</p>}
       {!single && (
         <StoryQuest
           visible={list.filter((s) => !hidden.has(s.id)).map((s) => s.id)}

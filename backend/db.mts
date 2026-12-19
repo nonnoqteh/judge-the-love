@@ -27,6 +27,8 @@ export type Tx = postgres.TransactionSql;
 export async function migrate(db: DB) {
   const dir = new URL("./migrations/", import.meta.url);
   await db.begin(async (sql) => {
+    // Backfills and index builds can outlast the normal five-second API budget.
+    await sql`SET LOCAL statement_timeout='15min'`;
     await sql`SELECT pg_advisory_xact_lock(28459317)`;
     await sql`CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())`;
     for (const file of (await readdir(dir))

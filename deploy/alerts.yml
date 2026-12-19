@@ -1,0 +1,24 @@
+groups:
+  - name: mewo
+    rules:
+      - alert: MewoApiErrors
+        expr: sum(increase(mewo_http_requests_total{status=~"5.."}[5m])) >= 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Repeated API failures in the last five minutes"
+      - alert: MewoApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(mewo_http_duration_seconds_bucket[5m]))) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 exceeds two seconds"
+      - alert: MewoApiUnreachable
+        expr: up{job="mewo"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot reach the API"

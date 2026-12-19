@@ -16,6 +16,12 @@ export function metrics(
     labelNames: ["method", "route", "status"] as const,
     registers,
   });
+  const searches = new Counter({
+    name: "mewo_story_search_total",
+    help: "Story searches by HTTP status without search terms",
+    labelNames: ["status"] as const,
+    registers,
+  });
   const latency = new Histogram({
     name: "mewo_http_duration_seconds",
     help: "End-to-end API response time",
@@ -36,6 +42,13 @@ export function metrics(
     const route = req.routeOptions.url;
     if (!route?.startsWith("/api/")) return;
     const labels = { method: req.method, route };
+    if (
+      route === "/api/stories" &&
+      req.method === "GET" &&
+      (req.query as { q?: string })?.q !== undefined
+    ) {
+      searches.inc({ status: String(res.statusCode) });
+    }
     requests.inc({ ...labels, status: String(res.statusCode) });
     latency.observe(labels, res.elapsedTime / 1000);
   });

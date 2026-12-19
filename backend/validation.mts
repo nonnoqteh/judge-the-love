@@ -1,3 +1,4 @@
+import { searchable } from "../src/lib/discovery.ts";
 import { isOutfit, outfits } from "../src/lib/rewards.ts";
 import { z } from "zod";
 import { categories, limits, VERDICT_OPTIONS } from "../src/lib/stories.ts";
@@ -80,6 +81,10 @@ const pagination = {
 };
 export const page = z.strictObject(pagination);
 export const feed = page.extend({
+  q: required(80)
+    .transform(searchable)
+    .refine((term) => Array.from(term).length >= 2 && term.length <= 160)
+    .optional(),
   scope: z.enum(["mine", "liked", "voted"]).optional(),
   sort: z.enum(["latest", "trending"]).default("latest"),
   category: z.enum(categories).optional(),
