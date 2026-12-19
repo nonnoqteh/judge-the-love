@@ -44,4 +44,5 @@ printf 'restrict,command="/usr/bin/python3 -I /var/lib/mewo-panel/bridge.py" ssh
 chown root:"$user" "$home/.ssh/device.new"
 chmod 640 "$home/.ssh/device.new"
 mv "$home/.ssh/device.new" "$home/.ssh/authorized_keys"
+sh deploy/monitor/enable-panel.sh
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | awk '{print $2}'

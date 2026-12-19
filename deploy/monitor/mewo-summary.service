@@ -1,0 +1,17 @@
+[Unit]
+Description=Read-only host summary for Mewo desktop
+After=mewo-monitor.service
+ConditionPathExists=/var/lib/mewo-panel/.managed-by-mewo
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mewo-summary
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/var/lib/mewo-panel
+ProtectHome=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+MemoryMax=48M
+TimeoutStartSec=20s
+Nice=10
