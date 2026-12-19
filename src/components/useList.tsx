@@ -12,13 +12,14 @@ export function useList<T extends { id: string }>(
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     wait(true);
     warn("");
     set([]);
     more(null);
     const request = single
-      ? api<T>(path).then((item) => ({ items: [item], nextCursor: null }))
-      : api<Page<T>>(path);
+      ? api<T>(path, "GET", undefined, undefined, controller.signal).then((item) => ({ items: [item], nextCursor: null }))
+      : api<Page<T>>(path, "GET", undefined, undefined, controller.signal);
     request
       .then((page) => {
         if (active) {
@@ -34,6 +35,7 @@ export function useList<T extends { id: string }>(
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [path, single, attempt]);
   async function next() {

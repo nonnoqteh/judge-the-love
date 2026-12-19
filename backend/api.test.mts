@@ -561,3 +561,105 @@ test("spam controls limit normalized duplicates, link floods and rapid posting w
   assert.deepEqual([today.repeats, today.bursts, today.links], [1, 1, 2]);
   await b("POST", path + "/comments", { text: "یک نظر", parentId: null }, 201);
 });
+
+test("search covers older stories, labels and spelling variants with cursor and owner isolation", async () => {
+  const author = visitor(),
+    reader = visitor();
+  const first = await author(
+    "POST",
+    "/stories",
+    { ...story, title: "مي‌كُنَم ۱٢3", body: "فردای بهتر", tags: ["مهتابی"] },
+    201,
+  );
+  const second = await author(
+    "POST",
+    "/stories",
+    { ...story, body: "آرزو می‌کنم۱۲۳", tags: ["مسیر"] },
+    201,
+  );
+  const search = (term: string, other = "") =>
+    "/stories?q=" + encodeURIComponent(term) + other;
+  const a = await reader("GET", search("می کنم 123", "&limit=1"));
+  assert.equal(a.items[0].id, second.id);
+  assert.ok(a.nextCursor);
+  const suffix = "&cursor=" + a.nextCursor;
+  assert.equal(
+    (await reader("GET", search("ميکنم۱۲۳", suffix))).items[0].id,
+    first.id,
+  );
+  await reader("GET", search("مهتابی", suffix), undefined, 422);
+  assert.equal(
+    (await reader("GET", search("مهتابي", "&sort=trending"))).items[0].id,
+    first.id,
+  );
+  assert.equal(
+    (
+      await reader(
+        "GET",
+        search("مهتابی", "&category=" + encodeURIComponent("کراش")),
+      )
+    ).items.length,
+    0,
+  );
+  await reader("PUT", "/stories/" + first.id + "/saved", { saved: true });
+  assert.equal(
+    (await author("GET", search("مهتابی", "&saved=true"))).items.length,
+    0,
+  );
+  assert.equal(
+    (await reader("GET", search("مهتابی", "&saved=true"))).items[0].id,
+    first.id,
+  );
+  assert.equal(
+    (await reader("GET", search("می‌کنم۱۲۳", "&scope=mine"))).items.length,
+    0,
+  );
+  for (const term of ["", "ت", "ـ ‌ ", "x".repeat(81)])
+    await reader("GET", search(term), undefined, 422);
+  assert.equal((await reader("GET", search("%_"))).items.length, 0);
+});
+
+test("changes, anonymous posting, moderation and deletion keep public search consistent", async () => {
+  const a = visitor(),
+    b = visitor();
+  await a("PUT", "/me/profile", { ...profile, nickname: "آفتابگردون" });
+  const { id } = await a(
+    "POST",
+    "/stories",
+    { ...story, title: "پونه‌زار", body: "روزی چند بار", anonymous: true },
+    201,
+  );
+  const find = async (term: string) =>
+    (await b("GET", "/stories?q=" + encodeURIComponent(term))).items;
+  assert.equal((await find("پونه زار"))[0].author.nickname, null);
+  assert.deepEqual(await find("آفتابگردون"), []);
+  await a(
+    "POST",
+    "/stories/" + id + "/comments",
+    { text: "دارکوب قرمز", parentId: null },
+    201,
+  );
+  assert.deepEqual(await find("دارکوب"), []);
+  await a(
+    "PUT",
+    "/stories/" + id,
+    { title: "پروانه طلایی", body: "برگشت خونه" },
+    204,
+  );
+  assert.deepEqual(await find("پونه‌زار"), []);
+  assert.equal((await find("پروانه طلایی"))[0].id, id);
+  await b("PUT", "/admin/content/" + id, { hidden: true }, 200, true);
+  assert.deepEqual(await find("پروانه"), []);
+  assert.equal(
+    (await db`SELECT 1 FROM story_search WHERE post_id=${id}`).length,
+    0,
+  );
+  await b("PUT", "/admin/content/" + id, { hidden: false }, 200, true);
+  assert.equal((await find("پروانه"))[0].id, id);
+  await a("DELETE", "/stories/" + id, undefined, 204);
+  assert.deepEqual(await find("پروانه"), []);
+  assert.equal(
+    (await db`SELECT 1 FROM story_search WHERE post_id=${id}`).length,
+    0,
+  );
+});

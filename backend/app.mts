@@ -6,7 +6,7 @@ import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import { z } from "zod";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { ApiError } from "./validation.mts";
 import type { DB } from "./db.mts";
 import { reads } from "./read.mts";
@@ -50,6 +50,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env) {
   const cookies = sessions(db, secure);
   const admin = Buffer.from("Bearer " + config.ADMIN_TOKEN);
   const app = Fastify({
+    genReqId: () => randomUUID(),
+    requestIdHeader: false,
     trustProxy: config.TRUST_PROXY_HOPS
       ? (_, hop) => hop < config.TRUST_PROXY_HOPS
       : false,
@@ -64,8 +66,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env) {
   app.decorateRequest("generation", 0);
   app.decorateRequest("established", false);
   await app.register(cookie, { secret: config.SESSION_SECRET });
-  app.addHook("onRequest", async (_, res) => {
+  app.addHook("onRequest", async (request, res) => {
     res
+      .header("X-Request-Id", request.id)
       .header("Cache-Control", "private, no-store")
       .header("X-Content-Type-Options", "nosniff");
   });
@@ -109,11 +112,13 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env) {
           "درخواست معتبر نیست.",
         );
       else {
+        e = new ApiError(500, "INTERNAL", "خطای داخلی سرور.");
+      }
+      if (e.status >= 500) {
         req.log.error(
-          { requestId: req.id, route: req.routeOptions.url, code: error.code },
+          { requestId: req.id, route: req.routeOptions.url, code: e.code },
           "API request failed",
         );
-        e = new ApiError(500, "INTERNAL", "خطای داخلی سرور.");
       }
       if (e instanceof SpamError)
         await recordSpam(db, e).catch(() =>
@@ -186,7 +191,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env) {
   app.get("/health/live", async () => ({ ok: true }));
   app.get("/health/ready", async () => {
     const [version] =
-      await db`SELECT 1 FROM migrations WHERE name='008_traffic.sql'`;
+      await db`SELECT 1 FROM migrations WHERE name='009_search.sql'`;
     if (!version)
       throw new ApiError(503, "NOT_READY", "پایگاه داده آماده نیست.");
     await db`SELECT 1 FROM posts,account_state,submissions LIMIT 0`;

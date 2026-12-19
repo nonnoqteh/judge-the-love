@@ -93,6 +93,7 @@ export function reads(app: FastifyInstance, sql: DB, secret: string) {
         q.sort,
         q.saved,
         q.scope,
+        q.q,
         q.saved === "true" || q.scope ? req.owner : null,
       ],
       q,
@@ -102,6 +103,15 @@ export function reads(app: FastifyInstance, sql: DB, secret: string) {
       ${q.scope === "mine" ? sql`AND p.owner_id=${req.owner}` : sql``}
       ${q.scope === "voted" ? sql`AND b.post_id IS NOT NULL` : sql``}
       ${q.scope === "liked" ? sql`AND r.reaction='like'` : sql``}
+      ${
+        q.q
+          ? sql`AND p.id IN (
+        SELECT post_id FROM story_search
+        WHERE story_pairs(folded) @> story_pairs(${q.q})
+          AND strpos(folded, ${q.q}) > 0
+      )`
+          : sql``
+      }
       ${q.category ? sql`AND p.category=${q.category}` : sql``}
       ${q.saved === "true" ? sql`AND s.post_id IS NOT NULL` : sql``}
       ${

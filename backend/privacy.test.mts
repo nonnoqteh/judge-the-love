@@ -292,12 +292,20 @@ test("monitoring is opt-in and exposes route templates without user data", async
   const id = randomUUID();
   await observed.inject({ url: "/api/stories/" + id + "?q=private-value" });
   assert.equal((await observed.inject({ url: "/metrics" })).statusCode, 401);
+  const search = await observed.inject({
+    url: "/api/stories?q=private-query",
+    headers: { "x-request-id": "client-id" },
+  });
+  assert.equal(search.statusCode, 200);
+  assert.match(String(search.headers["x-request-id"]), /^[a-f0-9-]{36}$/);
   const response = await observed.inject({
     url: "/metrics",
     headers: { authorization: "Bearer " + token },
   });
   assert.equal(response.statusCode, 200);
   assert.match(response.body, /mewo_http_requests_total/);
+  assert.match(response.body, /mewo_story_search_total/);
+  assert.doesNotMatch(response.body, /private-query/);
   assert.match(response.body, /mewo_http_duration_seconds_bucket/);
   assert.ok(response.body.includes("/api/stories/:id"));
   assert.ok(

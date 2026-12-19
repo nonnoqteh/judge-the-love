@@ -4,6 +4,7 @@ export async function api<T>(
   method = "GET",
   body?: unknown,
   key?: string,
+  signal?: AbortSignal,
 ): Promise<T> {
   const res = await fetch("/api/" + path, {
     method,
@@ -14,12 +15,15 @@ export async function api<T>(
       ...(key ? { "Idempotency-Key": key } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
   });
   if (res.status === 204) return undefined as T;
   const result = await res.json().catch(() => null);
-  if (!res.ok || !result)
-    throw new Error(result?.error?.message || "ارتباط با سرور برقرار نشد.");
+  if (!res.ok || !result) {
+    const id = res.headers.get("X-Request-Id");
+    const trace = res.status >= 500 && id ? " کد پیگیری " + id : "";
+    throw new Error((result?.error?.message || "ارتباط با سرور برقرار نشد.") + trace);
+  }
   return result;
 }
 export function problem(error: unknown) {
