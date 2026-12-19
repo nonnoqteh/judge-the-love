@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /api/
+Disallow: /metrics
+Disallow: /health/
+
+Sitemap: https://mewoghaser-kie.nonnoqteh.ir/sitemap.xml
