@@ -34,6 +34,11 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: bash tests/release.sh
+      - run: python3 tests/monitor.py
+      - name: Validate system units
+        run: |
+          sudo install -m 755 deploy/monitor/status.py /usr/local/sbin/mewo-status
+          sudo systemd-analyze verify deploy/monitor/mewo-monitor.{service,timer}
       - run: npm run test:api
       - run: bash deploy/ci-image.sh
       - run: docker compose config -q
