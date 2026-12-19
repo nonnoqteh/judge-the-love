@@ -3,7 +3,8 @@
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-sed -e 's|^cd /opt/mewoghaser-kie$|cd "$tmp"|' -e 's|^state=/var/lib/mewo-release$|state="$tmp"|' deploy/continuous.sh > "$tmp/run"
+sed -e 's|/usr/local/sbin/mewo-image|bash "$tmp/load"|' -e 's|^cd /opt/mewoghaser-kie$|cd "$tmp"|' -e 's|^state=/var/lib/mewo-release$|state="$tmp"|' deploy/continuous.sh > "$tmp/run"
+sed 's|/var/tmp/mewo-image|$tmp/mewo-image|' deploy/load-image.sh > "$tmp/load"
 export tmp sha=aaaaaaaaaaaa1111111111111111111111111111
 echo SITE_HOST=example.org > "$tmp/.env.production-server"
 git() {
@@ -16,6 +17,7 @@ git() {
 docker() {
   echo "${RELEASE_TAG:-initial} $*" >> "$tmp/log"
   case "$*" in
+    'image inspect --format'*) echo "linux/amd64 $([[ $mode == revision ]] && echo stale || echo "$sha")" ;;
     inspect*) echo mewo:bbbbbbbbbbbb ;;
     *backup.sh*) [[ $mode != backup ]] ;;
     *'run --rm --no-deps migrate') [[ $mode != migration ]] ;;
@@ -24,6 +26,13 @@ docker() {
 }
 curl() {
   case "$*" in
+    *api.github.com*/releases/tags/*)
+      digest=$(printf qa | sha256sum | cut -d' ' -f1)
+      printf '{"tag_name":"runtime-%s","assets":[{"state":"uploaded","digest":"sha256:%s","browser_download_url":"https://github.com/nonnoqteh/mewoghaser-kie/releases/download/runtime-%s/mewo-amd64.tar.gz"}]}' "$sha" "$digest" "$sha" ;;
+    *releases/download/*)
+      [[ $mode != offline ]] || return 22
+      while [[ $1 != -o ]]; do shift; done
+      if [[ $mode == corrupt ]]; then printf broken; else printf qa; fi > "$2" ;;
     *api.github.com*)
       printf '{"workflow_runs":[{"event":"push","head_branch":"main","head_sha":"%s","status":"completed","conclusion":"success"}]}' "$([[ $mode == wrong ]] && echo stale || echo "$sha")" ;;
     */api/me) echo '{"profile":null}' ;;
@@ -31,15 +40,17 @@ curl() {
   esac
 }
 export -f git docker curl
-for mode in wrong infrastructure backup migration rollout success; do
+for mode in wrong infrastructure offline corrupt revision backup migration rollout success; do
   export mode
   : > "$tmp/log"
   if bash "$tmp/run"; then [[ $mode == success ]]; else [[ $mode != success ]]; fi
+  if grep -q ' build ' "$tmp/log"; then exit 1; fi
   case $mode in
-    wrong|infrastructure) if grep -q 'build --pull' "$tmp/log"; then exit 1; fi ;;
+    wrong|infrastructure|offline|corrupt) if grep -q "image load" "$tmp/log"; then exit 1; fi ;;
+    revision) if grep -q 'backup.sh' "$tmp/log"; then exit 1; fi ;;
     backup|migration) if grep -q 'up -d' "$tmp/log"; then exit 1; fi ;;
     rollout) grep -q '^bbbbbbbbbbbb .*up -d' "$tmp/log" ;;
-    success) grep -q "$sha" "$tmp/success" ;;
+    success) grep -q "image load" "$tmp/log"; grep -q "$sha" "$tmp/success" ;;
   esac
   if [[ -f $tmp/failed ]]; then mv "$tmp/failed" "$tmp/failed-$mode"; fi
   echo "Passed $mode"
