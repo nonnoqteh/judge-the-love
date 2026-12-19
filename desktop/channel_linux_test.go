@@ -115,7 +115,7 @@ func TestChannel(t *testing.T) {
 		defer srv.Close()
 		path := filepath.Join(t.TempDir(), "test.py")
 		os.WriteFile(path, []byte(`from playwright.sync_api import sync_playwright,expect
-import sys
+import sys,os
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page()
@@ -135,6 +135,18 @@ with sync_playwright() as pw:
   btn.click()
   expect(p.locator('#reload')).to_be_enabled()
   assert 'ارتباط' not in p.locator('#status').inner_text()
+ p.locator('[data-view="monitor"]').click()
+ expect(p.locator('.timeline')).to_be_visible(timeout=9000)
+ expect(p.locator('.checks')).to_contain_text('آماده')
+ p.locator('.ranges button').last.click()
+ expect(p.locator('.ranges button').last).to_have_attribute('aria-pressed','true')
+ p.set_viewport_size({"width":1040,"height":920})
+ if os.getenv("PANEL_PREVIEW"):
+  p.screenshot(path=os.getenv("PANEL_PREVIEW"),full_page=True)
+ p.set_viewport_size({"width":360,"height":790})
+ assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+ p.locator('[data-view="traffic"]').click()
+ expect(p.locator('.timeline')).to_have_count(0)
  p.locator('#leave').click()
  expect(p.locator('#gate')).to_contain_text('قفل شد')
 `), 0600)

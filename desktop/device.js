@@ -56,6 +56,7 @@
   renew();
   byId("leave").onclick = closePanel;
   window.addEventListener("pagehide", closePanel);
+  const openMonitor = setupMonitor(() => local("monitor"), renew);
   const oldRequest = request;
   request = async (...args) => {
     renew();
@@ -77,6 +78,7 @@
       "اینترنت و روشن بودن سرور رو بررسی کن. اگر سرور یا کلید عوض شده، اتصال رو دوباره تنظیم کن.";
     status.textContent = "";
     gate.append(retry, change);
+    if (info.ready) gate.append(action("بررسی وضعیت سرور", () => {code=token; openMonitor();}));
   }
   retry.onclick = unlock;
   let info;
