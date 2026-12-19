@@ -1,5 +1,8 @@
 x-app: &app
   image: mewo:${RELEASE_TAG:-local}
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
   build:
     context: .
     args:
